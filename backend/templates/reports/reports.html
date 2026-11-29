@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports & Audit — Tracky InfraBridge{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 32px;">
+
+  <!-- Header with Export Actions -->
+  <div style="display: flex; flex-direction: column; sm:flex-row; justify-content: space-between; align-items: flex-start; gap: 16px;">
+    <div>
+      <h1 class="font-display" style="font-size: 38px; color: var(--color-inkwell-navy);">
+        Audit <span class="text-coral">Reports</span>.
+      </h1>
+      <p style="color: var(--color-slate); font-size: 15px;">
+        Official schedule performance audit exports and variance summaries.
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <a href="{% url 'export-report-csv' %}?as_of_date={{ as_of_date }}" target="_blank" class="btn-ghost">
+        📊 Export CSV
+      </a>
+      <a href="{% url 'export-report-pdf' %}?as_of_date={{ as_of_date }}" target="_blank" class="btn-primary">
+        📄 Download PDF Report &rarr;
+      </a>
+    </div>
+  </div>
+
+  <!-- Cutoff Date Selector -->
+  <div class="paper-card" style="padding: 16px;">
+    <form method="GET" style="display: flex; align-items: center; gap: 12px;">
+      <span style="font-size: 12px; font-weight: 700; color: var(--color-slate); text-transform: uppercase;">Reporting Cut-Off Date:</span>
+      <input type="date" name="as_of_date" value="{{ as_of_date }}" class="tracky-input" style="width: auto;" onchange="this.form.submit()">
+      <button type="submit" class="btn-ghost">Update Audit Metrics</button>
+    </form>
+  </div>
+
+  <!-- Package-by-Package Audit Summary -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+    {% for r in project_reports %}
+    <div class="paper-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <span style="font-family: monospace; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #e9ecef;">
+          {{ r.project_code }}
+        </span>
+        <span class="badge {% if r.status == 'COMPLETED' %}badge-mint{% elif r.status == 'DELAYED' %}badge-coral{% else %}badge-butter{% endif %}">
+          {{ r.status }}
+        </span>
+      </div>
+
+      <h4 style="font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--color-inkwell-navy);">
+        {{ r.project_name }}
+      </h4>
+
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--color-slate);">Linear Planned:</span>
+          <strong>{{ r.planned_progress }}%</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--color-inkwell-navy); font-weight: 600;">Actual Progress:</span>
+          <strong>{{ r.actual_progress }}%</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; border-top: 1px solid #eee; padding-top: 6px;">
+          <span style="color: var(--color-slate); font-weight: 700;">Variance:</span>
+          <span class="{% if r.variance >= 0 %}text-mint{% else %}text-coral{% endif %}" style="font-weight: 700;">
+            {% if r.variance > 0 %}+{% endif %}{{ r.variance }}%
+          </span>
+        </div>
+      </div>
+
+      <div style="font-size: 11px; color: var(--color-slate); border-top: 1px solid #f0eee9; padding-top: 10px; display: flex; justify-content: space-between;">
+        <span>{{ r.total_activities }} activities</span>
+        <span style="color: {% if r.delayed_activities > 0 %}var(--color-coral-emphasis){% else %}var(--color-slate){% endif %}; font-weight: 600;">
+          {{ r.delayed_activities }} delayed
+        </span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

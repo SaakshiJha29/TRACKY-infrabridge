@@ -1,0 +1,417 @@
+{% extends 'base.html' %}
+
+{% block title %}Executive Overview — Tracky InfraBridge{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 40px;">
+
+  <!-- Hero Header Section with Tracky Typography -->
+  <div style="display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 20px;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+        <span class="badge badge-mint">Planning-to-Execution Bridge</span>
+        <span id="liveStatusBadge" class="badge badge-butter" style="font-size: 11px;">🟢 Live Sync</span>
+        <span style="font-size: 13px; color: var(--color-slate);">• As-of Cutoff: <strong id="cutoffDateLabel">{{ as_of_date }}</strong></span>
+      </div>
+      <h1 class="font-display" style="font-size: 46px; line-height: 1.05; color: var(--color-inkwell-navy);">
+        Live Infrastructure <span class="text-coral">Pulse</span>.
+      </h1>
+      <p style="color: var(--color-slate); font-size: 16px; margin-top: 6px; max-width: 650px;">
+        Linear schedules calculated against actual field reports in real time. Change the evaluation date below to recompute variances dynamically.
+      </p>
+    </div>
+
+    <!-- Filter Form -->
+    <div style="display: flex; align-items: center; gap: 10px; background: var(--color-paper-white); padding: 8px 14px; border-radius: var(--radius-badges); border: 1px solid var(--color-warm-stone); box-shadow: var(--shadow-subtle);">
+      <span style="font-size: 12px; font-weight: 700; color: var(--color-slate); text-transform: uppercase;">Reporting Date:</span>
+      <input type="date" id="datePicker" value="{{ as_of_date }}" class="tracky-input" style="padding: 6px 10px; font-size: 13px; width: auto;" onchange="fetchRealTimeMetrics(this.value)">
+      <button type="button" onclick="fetchRealTimeMetrics(document.getElementById('datePicker').value)" class="btn-ghost" style="padding: 6px 12px; font-size: 13px;">
+        ⟳ Recompute Now
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Cards Row (Warm Paper Surfaces) -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+    <!-- Card 1 -->
+    <div class="paper-card">
+      <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); letter-spacing: 0.05em;">Total Packages</span>
+      <div id="statTotalProjects" style="font-size: 36px; font-weight: 700; color: var(--color-inkwell-navy); margin: 6px 0;" class="font-display">
+        {{ total_projects }}
+      </div>
+      <span id="statTotalActivities" style="font-size: 12px; color: var(--color-slate);">{{ total_activities }} linked activities</span>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="paper-card">
+      <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); letter-spacing: 0.05em;">Active Execution</span>
+      <div id="statActiveProjects" style="font-size: 36px; font-weight: 700; color: var(--color-inkwell-navy); margin: 6px 0;" class="font-display">
+        {{ active_projects }}
+      </div>
+      <span class="badge badge-mint" style="font-size: 11px;">Ongoing field work</span>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="paper-card">
+      <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); letter-spacing: 0.05em;">Schedule Delayed</span>
+      <div id="statDelayedProjects" style="font-size: 36px; font-weight: 700; color: var(--color-coral-emphasis); margin: 6px 0;" class="font-display">
+        {{ delayed_projects }}
+      </div>
+      <span class="badge badge-coral" style="font-size: 11px;">Variance &lt; -5%</span>
+    </div>
+
+    <!-- Card 4 -->
+    <div class="paper-card">
+      <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); letter-spacing: 0.05em;">Fully Completed</span>
+      <div id="statCompletedProjects" style="font-size: 36px; font-weight: 700; color: #1e8766; margin: 6px 0;" class="font-display">
+        {{ completed_projects }}
+      </div>
+      <span style="font-size: 12px; color: var(--color-slate);">100% delivered</span>
+    </div>
+
+    <!-- Card 5 -->
+    <div class="paper-card" style="background: var(--color-butter-yellow);">
+      <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-inkwell-navy); letter-spacing: 0.05em;">Average Progress</span>
+      <div id="statAvgCompletion" style="font-size: 36px; font-weight: 700; color: var(--color-inkwell-navy); margin: 6px 0;" class="font-display">
+        {{ avg_completion }}%
+      </div>
+      <div class="progress-track" style="background: rgba(21, 27, 49, 0.15);">
+        <div id="statAvgFill" class="progress-fill progress-navy" style="width: {{ avg_completion }}%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-Time Interactive Chart.js Visualizer Row -->
+  {% if project_metrics %}
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+    <!-- Chart 1: Bar Chart Planned vs Actual -->
+    <div class="paper-card">      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div>
+          <h3 class="font-display" style="font-size: 20px; color: var(--color-inkwell-navy);">Linear Planned vs Actual Progress</h3>
+          <p style="font-size: 12px; color: var(--color-slate);">Real-time database comparison across all packages</p>
+        </div>
+        <span class="badge badge-mint" style="font-size: 11px;">Live Chart.js</span>
+      </div>
+      <div style="height: 240px; position: relative;">
+        <canvas id="plannedVsActualChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 2: Status Breakdown Doughnut -->
+    <div class="paper-card">
+      <div style="margin-bottom: 16px;">
+        <h3 class="font-display" style="font-size: 20px; color: var(--color-inkwell-navy);">Status Distribution</h3>
+        <p style="font-size: 12px; color: var(--color-slate);">Task health breakdown</p>
+      </div>
+      <div style="height: 240px; position: relative; display: flex; align-items: center; justify-content: center;">
+        <canvas id="statusDoughnutChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inverted Dark Feature Section: Planned vs Actual Visual Bridge -->
+  <div class="feature-dark-card">
+    <div style="display: flex; flex-direction: column; md:flex-row; justify-content: space-between; align-items: flex-start; gap: 30px;">
+      
+      <div style="max-width: 480px;">
+        <span class="badge badge-butter" style="margin-bottom: 12px;">Mathematical Bridge Engine</span>
+        <h2 class="font-display" style="font-size: 32px; line-height: 1.15; margin-bottom: 14px;">
+          Note the <span class="text-coral">variance</span>.
+        </h2>
+        <p style="font-size: 15px; color: rgba(255,255,255,0.75); line-height: 1.6; margin-bottom: 24px;">
+          Each project defines planned start and end dates. The bridge computes the expected progress for the selected cutoff and compares it with verified inspection reports.
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px;">
+          <div style="display: flex; align-items: center; gap: 10px; font-size: 14px;">
+            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--color-mint-pulse);"></span>
+            <span>Ahead of Schedule: Actual &gt; Planned (+5% threshold)</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; font-size: 14px;">
+            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #ffffff;"></span>
+            <span>On Track: Within tolerance window [&plusmn;5%]</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; font-size: 14px;">
+            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--color-coral-emphasis);"></span>
+            <span>Schedule Delayed: Bottlenecks flagged in red</span>
+          </div>
+        </div>
+
+        <a href="{% url 'monitoring' %}" class="btn-inverse">
+          Open Variance Matrix &rarr;
+        </a>
+      </div>
+
+      <!-- Overlapping Product Preview Card (Tracky Style: rotated -3 deg) -->
+      <div class="overlap-card" style="flex: 1; padding: 26px; width: 100%; max-width: 540px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <strong style="font-size: 15px; color: var(--color-inkwell-navy);">Package Execution Status</strong>
+          <span style="font-size: 11px; font-weight: 700; color: var(--color-slate); text-transform: uppercase;">Live Sync</span>
+        </div>
+
+        <div id="projectStatusContainer" style="display: flex; flex-direction: column; gap: 14px;">
+          {% for p in project_metrics %}
+          <div style="padding: 10px; background: #faf9f7; border-radius: 8px; border: 1px solid var(--color-warm-stone);">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;">
+              <span>{{ p.project_code }} — {{ p.project_name|truncatechars:28 }}</span>
+              <span class="{% if p.variance >= 0 %}text-mint{% else %}text-coral{% endif %}">
+                {% if p.variance > 0 %}+{% endif %}{{ p.variance }}%
+              </span>
+            </div>
+
+            <!-- Double Bar: Top is Planned, Bottom is Actual -->
+            <div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--color-slate);">
+              <div style="display: flex; justify-content: space-between;">
+                <span>Linear Planned: {{ p.planned_progress }}%</span>
+                <span style="font-weight: 600; color: var(--color-inkwell-navy);">Actual: {{ p.actual_progress }}%</span>
+              </div>
+              <div class="progress-track" style="height: 6px;">
+                <div class="progress-fill {% if p.variance < -5 %}progress-coral{% else %}progress-navy{% endif %}" style="width: {{ p.actual_progress }}%;"></div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Empty State: New account with no assigned projects yet -->
+  <div class="paper-card" style="text-align: center; padding: 60px 40px;">
+    <div style="font-size: 56px; margin-bottom: 20px;">📋</div>
+    <h2 class="font-display" style="font-size: 28px; color: var(--color-inkwell-navy); margin-bottom: 12px;">
+      Welcome, {{ user.first_name|default:user.username }}!
+    </h2>
+    <p style="color: var(--color-slate); font-size: 15px; max-width: 500px; margin: 0 auto 28px auto; line-height: 1.6;">
+      {% if user.role == 'INSPECTOR' %}
+        Your account is active but you haven't been assigned to any activities yet. Contact your Project Manager to get assigned to field work.
+      {% elif user.role == 'MANAGER' %}
+        No projects assigned to you yet. Create your first infrastructure project package to get started.
+      {% else %}
+        No projects exist yet. Create your first infrastructure project to begin tracking.
+      {% endif %}
+    </p>
+    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      {% if user.role == 'ADMIN' or user.role == 'MANAGER' %}
+      <a href="{% url 'projects_list' %}" class="btn-primary">+ Create First Project →</a>
+      {% endif %}
+      <a href="{% url 'profile' %}" class="btn-ghost">View My Profile</a>
+      <a href="{% url 'teams' %}" class="btn-ghost">Browse Team →</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Recent Field Data Capture Stream -->
+  {% if recent_updates %}
+  <div class="paper-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+      <div>
+        <h3 class="font-display" style="font-size: 24px; color: var(--color-inkwell-navy);">
+          Recent Field Submissions
+        </h3>
+        <p style="font-size: 13px; color: var(--color-slate);">
+          Site updates foreign-key linked to scheduled activity packages.
+        </p>
+      </div>
+      <a href="{% url 'progress' %}" class="btn-ghost">Add Field Entry &rarr;</a>
+    </div>
+
+    <div class="tracky-table-container">
+      <table class="tracky-table">
+        <thead>
+          <tr>
+            <th>Activity Code</th>
+            <th>Activity Name</th>
+            <th>Project</th>
+            <th>Actual %</th>
+            <th>Inspector</th>
+            <th>Inspection Date</th>
+            <th>Work Achieved</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="recentUpdatesTbody">
+          {% for u in recent_updates %}
+          <tr>
+            <td style="font-family: monospace; font-weight: 700; color: var(--color-inkwell-navy);">
+              {{ u.activity.activity_code }}
+            </td>
+            <td style="font-weight: 600;">{{ u.activity.name }}</td>
+            <td style="color: var(--color-slate);">{{ u.activity.project.project_code }}</td>
+            <td>
+              <strong style="font-size: 14px;">{{ u.completion_percentage }}%</strong>
+            </td>
+            <td>{{ u.submitted_by.get_full_name|default:u.submitted_by.username }}</td>
+            <td style="color: var(--color-slate);">{{ u.update_date }}</td>
+            <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              {{ u.work_completed_description }}
+            </td>
+            <td>
+              <span class="badge {% if u.review_status == 'APPROVED' %}badge-mint{% else %}badge-butter{% endif %}">{{ u.review_status }}</span>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 24px; color: var(--color-slate);">
+              No progress updates captured yet.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let barChart = null;
+  let doughnutChart = null;
+
+  // Initialize charts with server data on page load
+  document.addEventListener('DOMContentLoaded', function () {
+    const initialBarData = {
+      labels: [{% for p in project_metrics %}'{{ p.project_code }}',{% endfor %}],
+      datasets: [
+        {
+          label: 'Linear Planned %',
+          data: [{% for p in project_metrics %}{{ p.planned_progress }},{% endfor %}],
+          backgroundColor: '#6d6f75',
+          borderRadius: 4
+        },
+        {
+          label: 'Actual Execution %',
+          data: [{% for p in project_metrics %}{{ p.actual_progress }},{% endfor %}],
+          backgroundColor: '#151b31',
+          borderRadius: 4
+        }
+      ]
+    };
+
+    const initialDoughnutData = {
+      labels: ['Completed', 'Ahead', 'On Track', 'Delayed', 'Not Started'],
+      datasets: [{
+        data: [
+          {{ status_counts.COMPLETED|default:0 }},
+          {{ status_counts.AHEAD|default:0 }},
+          {{ status_counts.ON_TRACK|default:0 }},
+          {{ status_counts.DELAYED|default:0 }},
+          {{ status_counts.NOT_STARTED|default:0 }}
+        ],
+        backgroundColor: ['#1e8766', '#86e0c1', '#151b31', '#ff5858', '#e9ecef'],
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }]
+    };
+
+    const ctxBar = document.getElementById('plannedVsActualChart').getContext('2d');
+    barChart = new Chart(ctxBar, {
+      type: 'bar',
+      data: initialBarData,
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { min: 0, max: 100, ticks: { callback: v => v + '%' } }
+        },
+        plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { family: 'Inter', size: 11 } } } }
+      }
+    });
+
+    const ctxDoughnut = document.getElementById('statusDoughnutChart').getContext('2d');
+    doughnutChart = new Chart(ctxDoughnut, {
+      type: 'doughnut',
+      data: initialDoughnutData,
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Inter', size: 10 } } } }
+      }
+    });
+  });
+
+  // Client-side real-time fetching without page reload
+  function fetchRealTimeMetrics(asOfDate) {
+    const badge = document.getElementById('liveStatusBadge');
+    badge.textContent = '⏳ Updating...';
+    badge.className = 'badge badge-butter';
+
+    fetch('/api/monitoring/dashboard/?as_of_date=' + asOfDate, { credentials: 'same-origin' })
+      .then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(data => {
+        document.getElementById('cutoffDateLabel').textContent = data.as_of_date;
+
+        // Update Summary Cards
+        const s = data.summary;
+        document.getElementById('statTotalProjects').textContent = s.total_projects;
+        document.getElementById('statTotalActivities').textContent = s.total_activities + ' linked activities';
+        document.getElementById('statActiveProjects').textContent = s.active_projects;
+        document.getElementById('statDelayedProjects').textContent = s.delayed_projects;
+        document.getElementById('statCompletedProjects').textContent = s.completed_projects;
+        document.getElementById('statAvgCompletion').textContent = s.average_completion + '%';
+        document.getElementById('statAvgFill').style.width = Math.min(s.average_completion, 100) + '%';
+
+        // Update Bar Chart
+        if (barChart && data.project_progress) {
+          barChart.data.labels = data.project_progress.map(p => p.project_code);
+          barChart.data.datasets[0].data = data.project_progress.map(p => p.planned_progress);
+          barChart.data.datasets[1].data = data.project_progress.map(p => p.actual_progress);
+          barChart.update();
+        }
+
+        // Update Doughnut Chart
+        if (doughnutChart && data.status_distribution) {
+          const sd = data.status_distribution;
+          doughnutChart.data.datasets[0].data = [
+            sd.COMPLETED || 0,
+            sd.AHEAD || 0,
+            sd.ON_TRACK || 0,
+            sd.DELAYED || 0,
+            sd.NOT_STARTED || 0
+          ];
+          doughnutChart.update();
+        }
+
+        // Update Inverted card list
+        const cont = document.getElementById('projectStatusContainer');
+        if (cont && data.project_progress) {
+          cont.innerHTML = data.project_progress.map(p => `
+            <div style="padding: 10px; background: #faf9f7; border-radius: 8px; border: 1px solid var(--color-warm-stone);">
+              <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px;">
+                <span>${p.project_code} — ${p.project_name.substring(0, 28)}</span>
+                <span class="${p.variance >= 0 ? 'text-mint' : 'text-coral'}">
+                  ${p.variance > 0 ? '+' : ''}${p.variance}%
+                </span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--color-slate);">
+                <div style="display: flex; justify-content: space-between;">
+                  <span>Linear Planned: ${p.planned_progress}%</span>
+                  <span style="font-weight: 600; color: var(--color-inkwell-navy);">Actual: ${p.actual_progress}%</span>
+                </div>
+                <div class="progress-track" style="height: 6px;">
+                  <div class="progress-fill ${p.variance < -5 ? 'progress-coral' : 'progress-navy'}" style="width: ${p.actual_progress}%;"></div>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        badge.textContent = '🟢 Synchronized';
+        badge.className = 'badge badge-mint';
+      })
+      .catch(err => {
+        console.error(err);
+        badge.textContent = '⚠️ Refresh error';
+        badge.className = 'badge badge-coral';
+      });
+  }
+</script>
+{% endblock %}

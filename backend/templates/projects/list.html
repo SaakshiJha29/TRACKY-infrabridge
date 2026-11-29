@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+
+{% block title %}Projects — Tracky InfraBridge{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 32px;">
+
+  <!-- Header & Controls -->
+  <div style="display: flex; flex-direction: column; sm:flex-row; justify-content: space-between; align-items: flex-start; gap: 16px;">
+    <div>
+      <h1 class="font-display" style="font-size: 38px; color: var(--color-inkwell-navy);">
+        Infrastructure <span class="text-coral">Packages</span>.
+      </h1>
+      <p style="color: var(--color-slate); font-size: 15px;">
+        Manage project packages, team assignments, and real-time schedule variance.
+      </p>
+    </div>
+
+    {% if user.role == 'ADMIN' or user.role == 'MANAGER' %}
+    <button onclick="document.getElementById('createProjectModal').style.display='flex'" class="btn-primary">
+      + New Project Package
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <div class="paper-card" style="padding: 16px;">
+    <form method="GET" style="display: flex; gap: 12px; flex-wrap: wrap;">
+      <input type="text" name="search" placeholder="Search by name, code, or location..." value="{{ search }}" class="tracky-input" style="flex: 1; min-width: 200px;">
+      
+      <select name="status" class="tracky-select" style="width: auto;">
+        <option value="">All Statuses</option>
+        <option value="PLANNED" {% if status_filter == 'PLANNED' %}selected{% endif %}>Planned</option>
+        <option value="IN_PROGRESS" {% if status_filter == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+        <option value="COMPLETED" {% if status_filter == 'COMPLETED' %}selected{% endif %}>Completed</option>
+        <option value="DELAYED" {% if status_filter == 'DELAYED' %}selected{% endif %}>Delayed</option>
+      </select>
+
+      <button type="submit" class="btn-ghost">Filter</button>
+      {% if search or status_filter %}
+      <a href="{% url 'projects_list' %}" class="btn-ghost" style="color: var(--color-coral-emphasis);">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Projects Grid -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 24px;">
+    {% for item in items %}
+    {% with p=item.project m=item.metrics teams=item.teams %}
+    <div class="paper-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
+          <span style="font-family: monospace; font-weight: 700; font-size: 12px; padding: 4px 8px; border-radius: 6px; background: #e9ecef; color: var(--color-inkwell-navy);">
+            {{ p.project_code }}
+          </span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="badge {% if m.status == 'COMPLETED' %}badge-mint{% elif m.status == 'DELAYED' %}badge-coral{% else %}badge-butter{% endif %}">
+              {{ m.status }}
+            </span>
+            {% if user.role == 'ADMIN' or user.role == 'MANAGER' %}
+            <a href="{% url 'project_edit' p.id %}" title="Edit Project" style="text-decoration: none; font-size: 14px; padding: 2px 6px; border-radius: 4px; background: #f0eee9; color: var(--color-inkwell-navy);">
+              ✏️
+            </a>
+            <form method="POST" action="{% url 'project_delete' p.id %}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete project {{ p.project_code }} and all its activities?');">
+              {% csrf_token %}
+              <button type="submit" title="Delete Project" style="background: none; border: none; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; background: #ffe6e6; color: #c92a2a;">
+                🗑️
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+
+        <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--color-inkwell-navy);">
+          {{ p.name }}
+        </h3>
+        <p style="font-size: 13px; color: var(--color-slate); margin-bottom: 16px; line-height: 1.5;">
+          {{ p.description|default:"No description recorded."|truncatechars:110 }}
+        </p>
+
+        <div style="font-size: 12px; color: var(--color-slate); margin-bottom: 16px; display: flex; flex-direction: column; gap: 4px;">
+          <div>📍 Location: <strong>{{ p.location }}</strong></div>
+          <div>🗓 Dates: <strong>{{ p.start_date }}</strong> to <strong>{{ p.expected_completion_date }}</strong></div>
+          <div>💰 Budget: <strong>${{ p.budget|floatformat:2 }}</strong></div>
+        </div>
+
+        <!-- Team Member Badges -->
+        <div style="margin-bottom: 16px; padding: 8px 12px; background: #faf9f7; border-radius: 8px; border: 1px solid var(--color-warm-stone);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 11px; font-weight: 700; color: var(--color-slate); text-transform: uppercase;">Assigned Team ({{ teams|length }})</span>
+            {% if user.role == 'ADMIN' or user.role == 'MANAGER' %}
+            <button onclick="openAssignModal('{{ p.id }}', '{{ p.project_code }}')" style="background: none; border: none; font-size: 11px; color: var(--color-coral-emphasis); font-weight: 700; cursor: pointer;">
+              + Assign Member
+            </button>
+            {% endif %}
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            {% for tm in teams %}
+            <span class="badge badge-slate" style="font-size: 11px;">
+              {{ tm.user.first_name|default:tm.user.username }} ({{ tm.get_role_in_project_display }})
+              {% if user.role == 'ADMIN' or user.role == 'MANAGER' %}
+              <a href="{% url 'project_remove_member' p.id tm.user.id %}" style="color: #c92a2a; text-decoration: none; margin-left: 4px; font-weight: 700;" onclick="return confirm('Remove member?');">&times;</a>
+              {% endif %}
+            </span>
+            {% empty %}
+            <span style="font-size: 11px; color: var(--color-slate); font-style: italic;">No team members assigned yet.</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Variance Progress Box -->
+        <div style="background: #faf9f7; padding: 12px; border-radius: 8px; border: 1px solid var(--color-warm-stone); margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
+            <span style="color: var(--color-slate);">Planned Linear:</span>
+            <strong>{{ m.planned_progress }}%</strong>
+          </div>
+          <div class="progress-track" style="margin-bottom: 8px; height: 6px;">
+            <div class="progress-fill" style="width: {{ m.planned_progress }}%; background: var(--color-slate);"></div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
+            <span style="color: var(--color-inkwell-navy); font-weight: 600;">Actual Execution:</span>
+            <strong>{{ m.actual_progress }}%</strong>
+          </div>
+          <div class="progress-track" style="height: 6px;">
+            <div class="progress-fill {% if m.variance < -5 %}progress-coral{% else %}progress-navy{% endif %}" style="width: {{ m.actual_progress }}%;"></div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; font-size: 11px; margin-top: 8px; padding-top: 6px; border-top: 1px solid #e8e7e5;">
+            <span style="font-weight: 700; color: var(--color-slate);">Schedule Variance:</span>
+            <span class="{% if m.variance >= 0 %}text-mint{% else %}text-coral{% endif %}" style="font-weight: 700;">
+              {% if m.variance > 0 %}+{% endif %}{{ m.variance }}%
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #f0eee9; font-size: 12px;">
+        <span style="color: var(--color-slate);">Manager: <strong>{% if p.manager %}{{ p.manager.get_full_name|default:p.manager.username }}{% else %}Unassigned{% endif %}</strong></span>
+        <a href="{% url 'schedules' %}?project={{ p.id }}" class="btn-ghost" style="padding: 6px 12px; font-size: 12px;">
+          View Schedule &rarr;
+        </a>
+      </div>
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div style="grid-column: 1/-1;" class="paper-card" style="text-align: center; padding: 50px 40px;">
+      <div style="font-size: 48px; margin-bottom: 16px;">📦</div>
+      <h3 class="font-display" style="font-size: 22px; color: var(--color-inkwell-navy); margin-bottom: 10px;">No Projects Yet</h3>
+      <p style="color: var(--color-slate); font-size: 14px; max-width: 420px; margin: 0 auto 20px auto; line-height: 1.6;">
+        {% if user.role == 'INSPECTOR' %}
+          You haven't been assigned to any project activities yet. Contact your Project Manager.
+        {% elif user.role == 'MANAGER' %}
+          You don't manage any projects yet. Create your first infrastructure package to begin.
+        {% else %}
+          No projects in the database. Create your first infrastructure package to get started.
+        {% endif %}
+      </p>
+      {% if user.role == 'ADMIN' or user.role == 'MANAGER' %}
+      <button onclick="document.getElementById('createProjectModal').style.display='flex'" class="btn-primary">
+        + Create First Project Package
+      </button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Create Project Modal in Tracky Style -->
+  <div id="createProjectModal" style="display: none; position: fixed; inset: 0; background: rgba(21, 27, 49, 0.4); z-index: 50; align-items: center; justify-content: center; padding: 20px;">
+    <div class="paper-card" style="max-width: 540px; width: 100%; max-height: 90vh; overflow-y: auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 class="font-display" style="font-size: 24px; color: var(--color-inkwell-navy);">Add Infrastructure Package</h2>
+        <button onclick="document.getElementById('createProjectModal').style.display='none'" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--color-slate);">&times;</button>
+      </div>
+
+      <form method="POST" action="{% url 'project_create' %}">
+        {% csrf_token %}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Project Code *</label>
+            <input type="text" name="project_code" required class="tracky-input" placeholder="e.g. HIGHWAY-EX-04">
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Location *</label>
+            <input type="text" name="location" required class="tracky-input" placeholder="e.g. Pune Corridor">
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Project Name *</label>
+          <input type="text" name="name" required class="tracky-input" placeholder="Full Package Name">
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Description</label>
+          <textarea name="description" rows="2" class="tracky-textarea" placeholder="Civil scope of work..."></textarea>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Planned Start Date *</label>
+            <input type="date" name="start_date" required class="tracky-input">
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Target Completion Date *</label>
+            <input type="date" name="expected_completion_date" required class="tracky-input">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Project Budget ($/INR)</label>
+            <input type="number" step="0.01" name="budget" class="tracky-input" placeholder="50000000">
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Project Manager</label>
+            <select name="manager" class="tracky-select">
+              <option value="">-- Assign Manager --</option>
+              {% for m in managers %}
+              <option value="{{ m.id }}">{{ m.get_full_name|default:m.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" onclick="document.getElementById('createProjectModal').style.display='none'" class="btn-ghost">Cancel</button>
+          <button type="submit" class="btn-primary">Save Package</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dynamic Member Assignment Modal -->
+  <div id="assignMemberModal" style="display: none; position: fixed; inset: 0; background: rgba(21, 27, 49, 0.4); z-index: 50; align-items: center; justify-content: center; padding: 20px;">
+    <div class="paper-card" style="max-width: 440px; width: 100%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 class="font-display" style="font-size: 20px; color: var(--color-inkwell-navy);">Assign Member to <span id="assignProjCode"></span></h3>
+        <button onclick="document.getElementById('assignMemberModal').style.display='none'" style="background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+      </div>
+
+      <form id="assignMemberForm" method="POST" action="">
+        {% csrf_token %}
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Select User *</label>
+          <select name="user_id" required class="tracky-select">
+            {% for u in all_users %}
+            <option value="{{ u.id }}">{{ u.get_full_name|default:u.username }} ({{ u.get_role_display }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Project Role *</label>
+          <select name="role_in_project" required class="tracky-select">
+            <option value="SITE_ENGINEER">Site Engineer</option>
+            <option value="QUALITY_INSPECTOR">Quality Inspector</option>
+            <option value="SAFETY_OFFICER">Safety Officer</option>
+            <option value="SUPERVISOR">Field Supervisor</option>
+            <option value="LEAD">Project Lead</option>
+          </select>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" onclick="document.getElementById('assignMemberModal').style.display='none'" class="btn-ghost">Cancel</button>
+          <button type="submit" class="btn-primary">Assign Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function openAssignModal(projId, projCode) {
+    document.getElementById('assignProjCode').textContent = projCode;
+    document.getElementById('assignMemberForm').action = '/projects/' + projId + '/assign-member/';
+    document.getElementById('assignMemberModal').style.display = 'flex';
+  }
+</script>
+{% endblock %}

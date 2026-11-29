@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Project — {{ project.project_code }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 20px auto;">
+  <div class="paper-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--color-warm-stone);">
+      <div>
+        <span style="font-family: monospace; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #e9ecef; color: var(--color-inkwell-navy);">
+          {{ project.project_code }}
+        </span>
+        <h2 class="font-display" style="font-size: 26px; color: var(--color-inkwell-navy); margin-top: 4px;">Edit Project Package</h2>
+      </div>
+      <a href="{% url 'projects_list' %}" class="btn-ghost">&larr; Back</a>
+    </div>
+
+    <form method="POST" action="{% url 'project_edit' project.id %}">
+      {% csrf_token %}
+
+      <div style="margin-bottom: 14px;">
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Project Name *</label>
+        <input type="text" name="name" required class="tracky-input" value="{{ project.name }}">
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Location *</label>
+        <input type="text" name="location" required class="tracky-input" value="{{ project.location }}">
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Description</label>
+        <textarea name="description" rows="3" class="tracky-textarea">{{ project.description }}</textarea>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Planned Start *</label>
+          <input type="date" name="start_date" required class="tracky-input" value="{{ project.start_date|date:'Y-m-d' }}">
+        </div>
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Target End *</label>
+          <input type="date" name="expected_completion_date" required class="tracky-input" value="{{ project.expected_completion_date|date:'Y-m-d' }}">
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Status</label>
+          <select name="status" class="tracky-select">
+            <option value="PLANNED" {% if project.status == 'PLANNED' %}selected{% endif %}>Planned</option>
+            <option value="IN_PROGRESS" {% if project.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+            <option value="COMPLETED" {% if project.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+            <option value="DELAYED" {% if project.status == 'DELAYED' %}selected{% endif %}>Delayed</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Assigned Manager</label>
+          <select name="manager" class="tracky-select">
+            <option value="">-- None --</option>
+            {% for m in managers %}
+            <option value="{{ m.id }}" {% if project.manager_id == m.id %}selected{% endif %}>
+              {{ m.get_full_name|default:m.username }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <a href="{% url 'projects_list' %}" class="btn-ghost">Cancel</a>
+        <button type="submit" class="btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

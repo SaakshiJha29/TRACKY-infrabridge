@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Bridge Variance Matrix — Tracky InfraBridge{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 32px;">
+
+  <!-- Header -->
+  <div style="display: flex; flex-direction: column; sm:flex-row; justify-content: space-between; align-items: flex-start; gap: 16px;">
+    <div>
+      <h1 class="font-display" style="font-size: 38px; color: var(--color-inkwell-navy);">
+        Planning-to-Execution <span class="text-coral">Bridge</span>.
+      </h1>
+      <p style="color: var(--color-slate); font-size: 15px;">
+        Real-time linear schedule variance calculated for evaluation date: <strong>{{ as_of_date }}</strong>
+      </p>
+    </div>
+
+    <!-- Date selector -->
+    <form method="GET" style="display: flex; align-items: center; gap: 10px; background: var(--color-paper-white); padding: 8px 14px; border-radius: var(--radius-badges); border: 1px solid var(--color-warm-stone);">
+      <span style="font-size: 12px; font-weight: 700; color: var(--color-slate); text-transform: uppercase;">Cutoff Date:</span>
+      <input type="date" name="as_of_date" value="{{ as_of_date }}" class="tracky-input" style="padding: 6px 10px; font-size: 13px; width: auto;" onchange="this.form.submit()">
+      <button type="submit" class="btn-ghost" style="padding: 6px 12px; font-size: 13px;">Recompute</button>
+    </form>
+  </div>
+
+  <!-- Filter Row -->
+  <div class="paper-card" style="padding: 16px;">
+    <form method="GET" style="display: flex; gap: 12px; flex-wrap: wrap;">
+      <input type="hidden" name="as_of_date" value="{{ as_of_date }}">
+      
+      <input type="text" name="search" placeholder="Search activity or project..." value="{{ search }}" class="tracky-input" style="flex: 1; min-width: 220px;">
+      
+      <select name="project" class="tracky-select" style="width: auto;">
+        <option value="">All Projects</option>
+        {% for p in projects %}
+        <option value="{{ p.id }}" {% if selected_project == p.id|stringformat:"s" %}selected{% endif %}>
+          {{ p.project_code }}
+        </option>
+        {% endfor %}
+      </select>
+
+      <select name="status" class="tracky-select" style="width: auto;">
+        <option value="">All Delay Statuses</option>
+        <option value="DELAYED" {% if selected_status == 'DELAYED' %}selected{% endif %}>Delayed (&lt; -5%)</option>
+        <option value="ON_TRACK" {% if selected_status == 'ON_TRACK' %}selected{% endif %}>On Track</option>
+        <option value="AHEAD" {% if selected_status == 'AHEAD' %}selected{% endif %}>Ahead of Schedule</option>
+        <option value="COMPLETED" {% if selected_status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+      </select>
+
+      <button type="submit" class="btn-ghost">Filter Matrix</button>
+    </form>
+  </div>
+
+  <!-- Matrix Table -->
+  <div class="paper-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <div>
+        <h3 class="font-display" style="font-size: 22px; color: var(--color-inkwell-navy);">
+          Active Schedule Deviation Matrix
+        </h3>
+        <p style="font-size: 13px; color: var(--color-slate);">
+          Sorted by severity of schedule deviation to immediately spotlight project bottlenecks.
+        </p>
+      </div>
+      <span class="badge badge-mint">{{ matrix|length }} Evaluated Activities</span>
+    </div>
+
+    <div class="tracky-table-container">
+      <table class="tracky-table">
+        <thead>
+          <tr>
+            <th>Activity Code</th>
+            <th>Activity Name & Package</th>
+            <th>Assigned Member</th>
+            <th>Duration</th>
+            <th>Linear Planned %</th>
+            <th>Actual Progress %</th>
+            <th>Variance</th>
+            <th>Status</th>
+            <th>Latest Field Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in matrix %}
+          <tr {% if row.status == 'DELAYED' %}style="background: #fff5f5;"{% endif %}>
+            <td style="font-family: monospace; font-weight: 700; color: var(--color-inkwell-navy);">
+              {{ row.activity_code }}
+            </td>
+            <td>
+              <div style="font-weight: 700;">{{ row.activity_name }}</div>
+              <div style="font-size: 11px; color: var(--color-slate);">{{ row.project_code }} — {{ row.project_name }}</div>
+            </td>
+            <td>{{ row.assigned_to_name }}</td>
+            <td style="font-size: 12px; color: var(--color-slate);">
+              {{ row.planned_start_date }} &rarr; {{ row.planned_end_date }}
+            </td>
+            <td>
+              <strong style="color: var(--color-slate);">{{ row.planned_progress }}%</strong>
+            </td>
+            <td>
+              <strong style="color: var(--color-inkwell-navy); font-size: 14px;">{{ row.actual_progress }}%</strong>
+            </td>
+            <td>
+              <span class="{% if row.variance >= 0 %}text-mint{% else %}text-coral{% endif %}" style="font-weight: 800; font-size: 14px;">
+                {% if row.variance > 0 %}+{% endif %}{{ row.variance }}%
+              </span>
+            </td>
+            <td>
+              <span class="badge {% if row.status == 'COMPLETED' %}badge-mint{% elif row.status == 'DELAYED' %}badge-coral{% elif row.status == 'AHEAD' %}badge-mint{% else %}badge-slate{% endif %}">
+                {{ row.status_display }}
+              </span>
+            </td>
+            <td style="font-size: 12px; color: var(--color-slate); max-width: 220px;">
+              {{ row.latest_remarks|default:"On track without incident"|truncatechars:45 }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="9" style="text-align: center; padding: 24px; color: var(--color-slate);">
+              No matching activity records found.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile — Tracky InfraBridge{% endblock %}
+
+{% block content %}
+<div style="max-width: 640px; margin: 20px auto;">
+
+  <!-- Header -->
+  <div style="margin-bottom: 28px;">
+    <h1 class="font-display" style="font-size: 38px; color: var(--color-inkwell-navy);">
+      My <span class="text-coral">Profile</span>.
+    </h1>
+    <p style="color: var(--color-slate); font-size: 15px;">
+      Update your account type, personal details, and organizational information.
+    </p>
+  </div>
+
+  <!-- Avatar + Role Card -->
+  <div class="feature-dark-card" style="padding: 28px 32px; margin-bottom: 24px; display: flex; align-items: center; gap: 24px;">
+    <div style="width: 72px; height: 72px; border-radius: 50%; background: var(--color-coral-emphasis); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 28px; flex-shrink: 0;">
+      {{ user.first_name|first|default:user.username|first|upper }}
+    </div>
+    <div>
+      <div class="font-display" style="font-size: 26px; color: var(--color-paper-white); line-height: 1.1;">
+        {{ user.get_full_name|default:user.username }}
+      </div>
+      <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+        <span class="badge badge-butter">{{ user.get_role_display }}</span>
+        {% if user.department %}
+        <span class="badge" style="background: rgba(255,255,255,0.15); color: var(--color-paper-white);">{{ user.department }}</span>
+        {% endif %}
+        {% if user.designation %}
+        <span class="badge" style="background: rgba(255,255,255,0.15); color: var(--color-paper-white);">{{ user.designation }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Form -->
+  <div class="paper-card">
+    <h3 class="font-display" style="font-size: 22px; color: var(--color-inkwell-navy); margin-bottom: 20px;">
+      Edit Profile Details
+    </h3>
+
+    <form method="POST" action="{% url 'profile' %}">
+      {% csrf_token %}
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">First Name *</label>
+          <input type="text" name="first_name" required class="tracky-input" value="{{ user.first_name }}">
+        </div>
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Last Name *</label>
+          <input type="text" name="last_name" required class="tracky-input" value="{{ user.last_name }}">
+        </div>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Email *</label>
+        <input type="email" name="email" required class="tracky-input" value="{{ user.email }}">
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Account Type (System Role) *</label>
+        <select name="role" required class="tracky-select" style="font-weight: 600;">
+          {% for value, label in role_choices %}
+          <option value="{{ value }}" {% if user.role == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Department</label>
+          <input type="text" name="department" class="tracky-input" value="{{ user.department|default:'' }}" placeholder="e.g. Bridges & Structures">
+        </div>
+        <div>
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Designation</label>
+          <input type="text" name="designation" class="tracky-input" value="{{ user.designation|default:'' }}" placeholder="e.g. Senior Site Engineer">
+        </div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Phone Number</label>
+        <input type="text" name="phone_number" class="tracky-input" value="{{ user.phone_number|default:'' }}" placeholder="+91 98765 43210">
+      </div>
+
+      <!-- Password Change Section -->
+      <div style="border-top: 1px solid var(--color-warm-stone); padding-top: 20px; margin-bottom: 20px;">
+        <h4 style="font-size: 14px; font-weight: 700; color: var(--color-inkwell-navy); margin-bottom: 14px;">Change Password <span style="font-weight: 400; color: var(--color-slate);">(leave blank to keep current)</span></h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">New Password</label>
+            <input type="password" name="new_password" class="tracky-input" placeholder="Minimum 6 characters">
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Confirm New Password</label>
+            <input type="password" name="confirm_new_password" class="tracky-input" placeholder="Repeat new password">
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <a href="{% url 'dashboard' %}" class="btn-ghost">&larr; Back to Dashboard</a>
+        <button type="submit" class="btn-primary">Save Profile Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Activity Summary -->
+  <div class="paper-card" style="margin-top: 20px;">
+    <h4 class="font-display" style="font-size: 18px; color: var(--color-inkwell-navy); margin-bottom: 16px;">Your Activity Summary</h4>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: center;">
+      <div style="padding: 16px; background: #faf9f7; border-radius: 10px; border: 1px solid var(--color-warm-stone);">
+        <div class="font-display" style="font-size: 28px; color: var(--color-inkwell-navy);">{{ submitted_count }}</div>
+        <div style="font-size: 11px; color: var(--color-slate); font-weight: 600; text-transform: uppercase; margin-top: 4px;">Updates Submitted</div>
+      </div>
+      <div style="padding: 16px; background: #faf9f7; border-radius: 10px; border: 1px solid var(--color-warm-stone);">
+        <div class="font-display" style="font-size: 28px; color: var(--color-inkwell-navy);">{{ assigned_activities_count }}</div>
+        <div style="font-size: 11px; color: var(--color-slate); font-weight: 600; text-transform: uppercase; margin-top: 4px;">Assigned Activities</div>
+      </div>
+      <div style="padding: 16px; background: var(--color-butter-yellow); border-radius: 10px; border: 1px solid rgba(21,27,49,0.1);">
+        <div class="font-display" style="font-size: 28px; color: var(--color-inkwell-navy);">{{ project_count }}</div>
+        <div style="font-size: 11px; color: var(--color-inkwell-navy); font-weight: 600; text-transform: uppercase; margin-top: 4px;">Projects Involved</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

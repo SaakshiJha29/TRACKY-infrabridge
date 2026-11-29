@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+
+{% block title %}Schedule Management — Tracky InfraBridge{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; gap: 32px;">
+
+  <!-- Header -->
+  <div style="display: flex; flex-direction: column; sm:flex-row; justify-content: space-between; align-items: flex-start; gap: 16px;">
+    <div>
+      <h1 class="font-display" style="font-size: 38px; color: var(--color-inkwell-navy);">
+        Activity <span class="text-coral">Schedule</span>.
+      </h1>
+      <p style="color: var(--color-slate); font-size: 15px;">
+        Linear timeline planning, task dependencies, and project milestones.
+      </p>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <!-- Project Selector Dropdown -->
+      <form method="GET" style="display: flex; align-items: center; gap: 8px;">
+        <select name="project" class="tracky-select" style="font-weight: 600;" onchange="this.form.submit()">
+          {% for p in projects %}
+          <option value="{{ p.id }}" {% if selected_project.id == p.id %}selected{% endif %}>
+            {{ p.project_code }} — {{ p.name|truncatechars:30 }}
+          </option>
+          {% endfor %}
+        </select>
+      </form>
+
+      {% if user.role == 'ADMIN' or user.role == 'MANAGER' %}
+      <button onclick="document.getElementById('createActivityModal').style.display='flex'" class="btn-primary">
+        + Add Activity
+      </button>
+      <button onclick="document.getElementById('createMilestoneModal').style.display='flex'" class="btn-ghost">
+        🏁 Add Milestone
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Milestones Bar (Tracky Style) -->
+  {% if milestones %}
+  <div class="paper-card" style="padding: 18px 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <span style="font-size: 12px; font-weight: 700; color: var(--color-slate); text-transform: uppercase;">
+        Key Project Milestones ({{ milestones|length }})
+      </span>
+      <span style="font-size: 11px; color: var(--color-slate);">Click checkmark to toggle delivery state</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+      {% for m in milestones %}
+      <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--color-warm-stone); background: {% if m.is_achieved %}#e6fcf5{% else %}#faf9f7{% endif %}; font-size: 13px;">
+        <a href="{% url 'milestone_toggle' m.id %}" style="text-decoration: none; font-size: 16px;" title="Toggle Achieved">
+          {% if m.is_achieved %}✅{% else %}⚪{% endif %}
+        </a>
+        <strong style="color: var(--color-inkwell-navy);">{{ m.name }}</strong>
+        <span style="font-size: 11px; color: var(--color-slate);">Target: {{ m.target_date }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Gantt-Style Visual Activity Timeline -->
+  <div class="paper-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <div>
+        <h3 class="font-display" style="font-size: 22px; color: var(--color-inkwell-navy);">
+          {{ selected_project.name|default:"No project selected" }}
+        </h3>
+        <p style="font-size: 13px; color: var(--color-slate);">
+          Dual-bar Gantt execution tracker comparing linear plan with real field achievements.
+        </p>
+      </div>
+      <span class="badge badge-mint">{{ activities|length }} Activities</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      {% for item in activities %}
+      {% with act=item.activity m=item.metrics deps=item.dependencies %}
+      <div style="background: #faf9f7; border: 1px solid var(--color-warm-stone); border-radius: 12px; padding: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-family: monospace; font-weight: 700; font-size: 12px; background: #e9ecef; padding: 2px 8px; border-radius: 6px;">
+              {{ act.activity_code }}
+            </span>
+            <strong style="font-size: 15px; color: var(--color-inkwell-navy);">{{ act.name }}</strong>
+            <span class="badge {% if m.status == 'COMPLETED' %}badge-mint{% elif m.status == 'DELAYED' %}badge-coral{% elif m.status == 'AHEAD' %}badge-mint{% else %}badge-slate{% endif %}">
+              {{ m.status_display }}
+            </span>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 12px; color: var(--color-slate);">
+              🗓 {{ act.planned_start_date }} &rarr; {{ act.planned_end_date }} ({{ act.planned_duration_days }} days)
+            </span>
+            {% if user.role == 'ADMIN' or user.role == 'MANAGER' %}
+            <a href="{% url 'activity_edit' act.id %}" title="Edit Activity" style="text-decoration: none; padding: 2px 6px; border-radius: 4px; background: #f0eee9; font-size: 13px;">✏️</a>
+            <form method="POST" action="{% url 'activity_delete' act.id %}" style="display: inline;" onsubmit="return confirm('Delete activity {{ act.activity_code }}?');">
+              {% csrf_token %}
+              <button type="submit" title="Delete Activity" style="background: none; border: none; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: #ffe6e6; color: #c92a2a; font-size: 13px;">🗑️</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Task Dependencies Tag -->
+        {% if deps %}
+        <div style="margin-bottom: 10px; font-size: 11px; color: var(--color-slate);">
+          🔗 Predecessor Task:
+          {% for d in deps %}
+          <span style="background: #e9ecef; padding: 2px 6px; border-radius: 4px; font-weight: 600; color: var(--color-inkwell-navy);">
+            {{ d.depends_on.activity_code }} ({{ d.get_dependency_type_display }})
+          </span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Dual Bar Gantt Representation -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 12px;">
+          <div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px; color: var(--color-slate);">
+              <span>Linear Planned:</span>
+              <strong>{{ m.planned_progress }}%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: {{ m.planned_progress }}%; background: var(--color-slate);"></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span style="color: var(--color-inkwell-navy); font-weight: 600;">Actual Execution:</span>
+              <strong class="{% if m.variance >= 0 %}text-mint{% else %}text-coral{% endif %}">
+                {{ m.actual_progress }}% (Variance: {% if m.variance > 0 %}+{% endif %}{{ m.variance }}%)
+              </strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill {% if m.variance < -5 %}progress-coral{% elif m.actual_progress >= 100 %}progress-mint{% else %}progress-navy{% endif %}" style="width: {{ m.actual_progress }}%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #eee; display: flex; justify-content: space-between; font-size: 11px; color: var(--color-slate);">
+          <span>Assigned to: <strong>{% if act.assigned_to %}{{ act.assigned_to.get_full_name|default:act.assigned_to.username }}{% else %}Unassigned{% endif %}</strong></span>
+          <span>Priority: <strong>{{ act.get_priority_display }}</strong> • Weightage: {{ act.weightage }}</span>
+        </div>
+      </div>
+      {% endwith %}
+      {% empty %}
+      <p style="text-align: center; color: var(--color-slate); padding: 24px;">No activities created for this package yet. Use the "+ Add Activity" button above.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Create Activity Modal -->
+  <div id="createActivityModal" style="display: none; position: fixed; inset: 0; background: rgba(21, 27, 49, 0.4); z-index: 50; align-items: center; justify-content: center; padding: 20px;">
+    <div class="paper-card" style="max-width: 540px; width: 100%; max-height: 90vh; overflow-y: auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 class="font-display" style="font-size: 24px; color: var(--color-inkwell-navy);">Add Activity to Schedule</h2>
+        <button onclick="document.getElementById('createActivityModal').style.display='none'" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--color-slate);">&times;</button>
+      </div>
+
+      <form method="POST" action="{% url 'activity_create' %}">
+        {% csrf_token %}
+        <input type="hidden" name="project" value="{{ selected_project.id }}">
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Activity Code *</label>
+            <input type="text" name="activity_code" required class="tracky-input" placeholder="e.g. MTR-PIER-09">
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Priority</label>
+            <select name="priority" class="tracky-select">
+              <option value="LOW">Low</option>
+              <option value="MEDIUM" selected>Medium</option>
+              <option value="HIGH">High</option>
+              <option value="CRITICAL">Critical</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Activity Title *</label>
+          <input type="text" name="name" required class="tracky-input" placeholder="e.g. Subgrade Soil Stabilization">
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Predecessor Dependency (Optional)</label>
+          <select name="depends_on" class="tracky-select">
+            <option value="">-- No Dependency (Starts Independently) --</option>
+            {% for item in activities %}
+            <option value="{{ item.activity.id }}">{{ item.activity.activity_code }} — {{ item.activity.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Responsible Site Inspector / Member</label>
+          <select name="assigned_to" class="tracky-select">
+            <option value="">-- Select Member --</option>
+            {% for u in users %}
+            <option value="{{ u.id }}">{{ u.get_full_name|default:u.username }} ({{ u.get_role_display }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Planned Start *</label>
+            <input type="date" name="planned_start_date" required class="tracky-input">
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Planned End *</label>
+            <input type="date" name="planned_end_date" required class="tracky-input">
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" onclick="document.getElementById('createActivityModal').style.display='none'" class="btn-ghost">Cancel</button>
+          <button type="submit" class="btn-primary">Add Activity</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Milestone Modal -->
+  <div id="createMilestoneModal" style="display: none; position: fixed; inset: 0; background: rgba(21, 27, 49, 0.4); z-index: 50; align-items: center; justify-content: center; padding: 20px;">
+    <div class="paper-card" style="max-width: 440px; width: 100%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 class="font-display" style="font-size: 20px; color: var(--color-inkwell-navy);">Add Milestone</h3>
+        <button onclick="document.getElementById('createMilestoneModal').style.display='none'" style="background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+      </div>
+
+      <form method="POST" action="{% url 'milestone_create' %}">
+        {% csrf_token %}
+        <input type="hidden" name="project" value="{{ selected_project.id }}">
+
+        <div style="margin-bottom: 12px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Milestone Name *</label>
+          <input type="text" name="name" required class="tracky-input" placeholder="e.g. Substructure Piling Inspection">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--color-slate); display: block; margin-bottom: 4px;">Target Date *</label>
+          <input type="date" name="target_date" required class="tracky-input">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" onclick="document.getElementById('createMilestoneModal').style.display='none'" class="btn-ghost">Cancel</button>
+          <button type="submit" class="btn-primary">Save Milestone</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

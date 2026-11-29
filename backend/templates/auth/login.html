@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In — Tracky InfraBridge{% endblock %}
+
+{% block content %}
+<div style="max-width: 480px; margin: 30px auto 60px auto;">
+  <!-- Dark Feature Card with Overlapping Note -->
+  <div class="feature-dark-card" style="padding: 36px 32px; box-shadow: var(--shadow-warm-stone);">
+    <div style="display: inline-block; padding: 4px 10px; border-radius: 8px; background: rgba(255,255,255,0.15); color: var(--color-mint-pulse); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">
+      Planner Access
+    </div>
+    
+    <h1 class="font-display" style="font-size: 38px; line-height: 1.1; margin-bottom: 8px; color: var(--color-paper-white);">
+      Welcome <span class="text-coral">back</span>.
+    </h1>
+    <p style="font-size: 14px; color: rgba(255,255,255,0.7); margin-bottom: 28px;">
+      Sign in to check today's project milestones, log execution photos, and view real-time schedule variances.
+    </p>
+
+    <!-- White Form Card Surface -->
+    <div style="background: var(--color-paper-white); border-radius: var(--radius-cards); padding: 28px; color: var(--color-inkwell-navy); box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+      <form method="POST" action="{% url 'login' %}">
+        {% csrf_token %}
+        <div style="margin-bottom: 18px;">
+          <label style="display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
+            Username
+          </label>
+          <input type="text" name="username" id="username" class="tracky-input" placeholder="e.g. admin or pm_rajesh" required value="admin">
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <label style="display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
+            Password
+          </label>
+          <input type="password" name="password" id="password" class="tracky-input" placeholder="••••••••" required value="admin123">
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 15px;">
+          Sign In to Workspace &rarr;
+        </button>
+      </form>
+
+      <div style="margin-top: 16px; text-align: center; font-size: 13px; color: var(--color-slate);">
+        Need an account? <a href="{% url 'signup' %}" style="color: var(--color-coral-emphasis); font-weight: 700;">Sign up now &rarr;</a>
+      </div>
+
+      <!-- Fast Demo Role Buttons -->
+      <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid #f0eee9;">
+        <span style="display: block; font-size: 11px; font-weight: 700; color: var(--color-slate); text-transform: uppercase; text-align: center; margin-bottom: 10px;">
+          Quick Role Selector:
+        </span>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+          <button type="button" class="btn-ghost" style="padding: 6px 8px; font-size: 11px; flex-direction: column; align-items: flex-start;" onclick="fillCreds('admin', 'admin123')">
+            <strong style="color: var(--color-inkwell-navy);">Admin</strong>
+            <span style="font-size: 10px; color: var(--color-slate);">Director</span>
+          </button>
+          <button type="button" class="btn-ghost" style="padding: 6px 8px; font-size: 11px; flex-direction: column; align-items: flex-start;" onclick="fillCreds('pm_rajesh', 'pm123')">
+            <strong style="color: var(--color-inkwell-navy);">Manager</strong>
+            <span style="font-size: 10px; color: var(--color-slate);">Metro PM</span>
+          </button>
+          <button type="button" class="btn-ghost" style="padding: 6px 8px; font-size: 11px; flex-direction: column; align-items: flex-start;" onclick="fillCreds('site_arun', 'site123')">
+            <strong style="color: var(--color-inkwell-navy);">Inspector</strong>
+            <span style="font-size: 10px; color: var(--color-slate);">Site Arun</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function fillCreds(u, p) {
+    document.getElementById('username').value = u;
+    document.getElementById('password').value = p;
+  }
+</script>
+{% endblock %}
