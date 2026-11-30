@@ -213,3 +213,16 @@ Pillow
 ```
 
 Install: `pip install -r requirements.txt`
+
+---
+
+## ☁️ Deploy on Render
+
+This repository includes a `render.yaml` Blueprint and `backend/build.sh` configured for `gunicorn` + `whitenoise` + PostgreSQL.
+
+1. Click **[Deploy to Render](https://render.com/deploy?repo=https://github.com/SaakshiJha29/TRACKY-infrabridge)** (or go to Render Dashboard → **New + → Blueprint** and select `SaakshiJha29/TRACKY-infrabridge`).
+2. Render automatically provisions the `tracky-infrabridge` Web Service and `tracky-infrabridge-db` PostgreSQL database, runs `./build.sh` (`collectstatic` + `migrate`), and exposes your live `https://*.onrender.com` URL.
+3. *(Optional)* To load sample data on the deployed instance, open the service **Shell** tab in Render and run:
+   ```bash
+   python manage.py seed_demo_data
+   ```
