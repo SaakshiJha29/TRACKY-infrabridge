@@ -3,6 +3,7 @@
 > **Intelligent Data Capture & Schedule-Linking Layer for Infrastructure Project Management: Real-Time Actual Progress Tracking (Planning-to-Execution Bridge)**  
 > Warm-paper Tracky design system · Django 5 Templates · Django REST Framework · PostgreSQL
 
+**Live Deployment:** https://tracky-infrabridge.onrender.com/login/?next=/  
 **GitHub Repository:** https://github.com/SaakshiJha29/TRACKY-infrabridge.git  
 **Course:** INT253 — Web Development in Python Using Django (EM) | **Group 13**
 
