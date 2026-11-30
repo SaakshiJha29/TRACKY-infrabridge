@@ -21,7 +21,7 @@
       <form method="POST" action="{% url 'signup' %}">
         {% csrf_token %}
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div class="form-grid-2" style="margin-bottom: 14px;">
           <div>
             <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
               First Name *
@@ -36,7 +36,7 @@
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div class="form-grid-2" style="margin-bottom: 14px;">
           <div>
             <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
               Username *
@@ -62,22 +62,14 @@
           </select>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
-          <div>
-            <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
-              Department
-            </label>
-            <input type="text" name="department" class="tracky-input" placeholder="e.g. Bridges & Structures">
-          </div>
-          <div>
-            <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
-              Designation
-            </label>
-            <input type="text" name="designation" class="tracky-input" placeholder="e.g. Senior Site Engineer">
-          </div>
+        <div style="margin-bottom: 14px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
+            Designation
+          </label>
+          <input type="text" name="designation" class="tracky-input" placeholder="e.g. Senior Site Engineer">
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px;">
+        <div class="form-grid-2" style="margin-bottom: 22px;">
           <div>
             <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
               Password *
