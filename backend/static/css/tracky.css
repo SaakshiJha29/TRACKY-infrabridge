@@ -611,3 +611,33 @@ html, body {
     padding: 10px 12px;
   }
 }
+
+/* Password Visibility Toggle */
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrapper .tracky-input {
+  padding-right: 42px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-slate);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.password-toggle-btn:hover {
+  color: var(--color-inkwell-navy);
+  background: rgba(21, 27, 49, 0.06);
+}

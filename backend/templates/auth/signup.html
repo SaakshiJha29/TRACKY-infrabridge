@@ -71,16 +71,26 @@
 
         <div class="form-grid-2" style="margin-bottom: 22px;">
           <div>
-            <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
+            <label for="signup_password" style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
               Password *
             </label>
-            <input type="password" name="password" class="tracky-input" required placeholder="Minimum 6 characters">
+            <div class="password-wrapper">
+              <input type="password" id="signup_password" name="password" class="tracky-input" required placeholder="Minimum 6 characters">
+              <button type="button" class="password-toggle-btn" aria-label="Show password" onclick="togglePassword('signup_password', this)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
           <div>
-            <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
+            <label for="signup_confirm_password" style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-slate); margin-bottom: 6px;">
               Confirm Password *
             </label>
-            <input type="password" name="confirm_password" class="tracky-input" required placeholder="Repeat password">
+            <div class="password-wrapper">
+              <input type="password" id="signup_confirm_password" name="confirm_password" class="tracky-input" required placeholder="Repeat password">
+              <button type="button" class="password-toggle-btn" aria-label="Show password" onclick="togglePassword('signup_confirm_password', this)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
         </div>
 
