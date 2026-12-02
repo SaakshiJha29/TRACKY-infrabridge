@@ -78,18 +78,20 @@ WSGI_APPLICATION = 'config.wsgi.application'
 def get_active_database_config():
     neon_url = os.getenv('NEON_DATABASE_URL') or os.getenv('DATABASE_URL')
     local_url = os.getenv('LOCAL_DATABASE_URL', 'postgresql://neondb_owner:npg_iAX1K2afrEHG@127.0.0.1:5432/neondb')
-    
-    # Check if user specifically requested a database or if neon cloud is reachable
+    is_render = os.getenv('RENDER', '').lower() == 'true'
+    force_neon = os.getenv('FORCE_NEON', 'False').lower() == 'true'
+
     selected_url = local_url
-    if os.getenv('FORCE_NEON', 'False') == 'True' and neon_url:
+    if (is_render or force_neon) and neon_url:
+        # On Render or when FORCE_NEON=True, never fall back to localhost (127.0.0.1)
         selected_url = neon_url
     elif neon_url and ('neon.tech' in neon_url):
         try:
-            # Fast socket probe: 1 second
-            with psycopg.connect(neon_url, connect_timeout=1) as conn:
+            # Local dev probe (allow 3s for Neon cold-start wake-up)
+            with psycopg.connect(neon_url, connect_timeout=3) as conn:
                 selected_url = neon_url
         except Exception:
-            # Outbound port 5432 to AWS Neon blocked by local ISP or firewall; seamlessly fallback to local PostgreSQL
+            # Outbound port 5432 blocked locally; fall back to local PostgreSQL
             selected_url = local_url
     elif neon_url:
         selected_url = neon_url
