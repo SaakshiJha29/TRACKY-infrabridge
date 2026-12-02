@@ -48,23 +48,34 @@
         New here? <a href="{% url 'signup' %}" style="color: var(--color-coral-emphasis); font-weight: 700;">Create a new account &rarr;</a>
       </div>
 
-      <!-- Single Admin Quick-Fill for First-Time Evaluation -->
-      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #f0eee9; text-align: center;">
-        <span style="display: block; font-size: 11px; font-weight: 700; color: var(--color-slate); text-transform: uppercase; margin-bottom: 8px;">
-          Just Exploring?
+      <!-- 3 Ready-Made Quick Role Buttons -->
+      <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #f0eee9;">
+        <span style="display: block; font-size: 11px; font-weight: 700; color: var(--color-slate); text-transform: uppercase; text-align: center; margin-bottom: 10px;">
+          Quick Role Selector:
         </span>
-        <button type="button" class="btn-ghost" style="width: 100%; justify-content: center; padding: 8px 12px; font-size: 12px;" onclick="fillAdmin()">
-          Fill Default Admin (<strong>admin</strong> / <strong>admin123</strong>)
-        </button>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+          <button type="button" class="btn-ghost" style="padding: 8px; font-size: 11px; flex-direction: column; align-items: flex-start;" onclick="fillCreds('admin', 'admin123')">
+            <strong style="color: var(--color-inkwell-navy);">Admin</strong>
+            <span style="font-size: 10px; color: var(--color-slate);">admin / admin123</span>
+          </button>
+          <button type="button" class="btn-ghost" style="padding: 8px; font-size: 11px; flex-direction: column; align-items: flex-start;" onclick="fillCreds('pm_rajesh', 'pm123')">
+            <strong style="color: var(--color-inkwell-navy);">Manager</strong>
+            <span style="font-size: 10px; color: var(--color-slate);">pm_rajesh / pm123</span>
+          </button>
+          <button type="button" class="btn-ghost" style="padding: 8px; font-size: 11px; flex-direction: column; align-items: flex-start;" onclick="fillCreds('site_arun', 'site123')">
+            <strong style="color: var(--color-inkwell-navy);">Inspector</strong>
+            <span style="font-size: 10px; color: var(--color-slate);">site_arun / site123</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  function fillAdmin() {
-    document.getElementById('username').value = 'admin';
-    document.getElementById('password').value = 'admin123';
+  function fillCreds(u, p) {
+    document.getElementById('username').value = u;
+    document.getElementById('password').value = p;
   }
 </script>
 {% endblock %}
