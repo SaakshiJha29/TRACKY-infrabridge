@@ -33,6 +33,10 @@ def signup_view(request):
         dept = request.POST.get('department', '').strip()
         desig = request.POST.get('designation', '').strip()
 
+        if not u or not e:
+            messages.error(request, "Username and email are required.")
+            return render(request, 'auth/signup.html')
+
         if p != cp:
             messages.error(request, "Passwords do not match!")
             return render(request, 'auth/signup.html')
@@ -41,11 +45,11 @@ def signup_view(request):
             messages.error(request, "Password must be at least 6 characters long.")
             return render(request, 'auth/signup.html')
 
-        if User.objects.filter(username=u).exists():
+        if User.objects.filter(username__iexact=u).exists():
             messages.error(request, f"Username '{u}' is already taken.")
             return render(request, 'auth/signup.html')
 
-        if User.objects.filter(email=e).exists():
+        if User.objects.filter(email__iexact=e).exists():
             messages.error(request, f"An account with email '{e}' already exists.")
             return render(request, 'auth/signup.html')
 
