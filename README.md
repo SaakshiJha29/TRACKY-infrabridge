@@ -11,21 +11,20 @@ A fully dynamic, real-time Infrastructure Project Monitoring System. All project
 
 ---
 
-## 📚 Prerequisites & Required Knowledge
+## 🎯 Project Overview & Objectives
 
-### System & Tooling Requirements
-- **Python 3.12+** (tested on 3.12.7 in production and 3.14 locally) with `pip` and `venv`
-- **PostgreSQL** (local PostgreSQL server on port `5432` or a **Neon Cloud** PostgreSQL database)
-- **Git** for cloning, branching, and pushing changes
+Infrastructure projects often suffer from a disconnect between **what was planned** (master schedules and activity timelines) and **what is happening on site** (daily field progress). **Tracky InfraBridge** bridges this gap by combining schedule management, role-based field reporting, and real-time variance tracking in one unified platform.
 
-### Prerequisite Technical Knowledge
-To understand, maintain, or extend this project, you should be familiar with:
-- **Python Fundamentals:** Virtual environments, modules/packages, classes, and datetime calculations.
-- **Django 5 Core (MVT & ORM):** Models, migrations, `AbstractUser` customization, function-based views, Django Templates, static files (`whitenoise`), and custom `manage.py` commands.
-- **Django REST Framework & JWT:** `ModelViewSet`, `ModelSerializer`, custom permission classes (`IsAdminUserRole`), and `djangorestframework-simplejwt` token obtain/refresh flows.
-- **Database & Environment Config:** Relational schemas (foreign keys, unique constraints), PostgreSQL connection strings, and `.env` / `dj-database-url` configuration.
-- **Frontend & Data Visualization:** HTML/CSS design tokens (`tracky.css`), Chart.js for dashboard charts, and ReportLab/CSV generation for audit exports.
-- **Infrastructure Monitoring Concepts:** Planned vs. Actual progress tracking, linear schedule interpolation, and variance thresholds (`AHEAD`, `ON_TRACK`, `DELAYED`).
+### Core Objectives
+- **Close the Planning-to-Execution Gap:** Link planned activity timelines directly to verified field progress updates so delays are spotted early rather than at project end.
+- **Standardize Field Data Capture:** Give site inspectors a structured workflow to submit completion percentages, notes, and photo links, routed through a manager/admin approval queue.
+- **Deliver Real-Time Schedule Visibility:** Automatically compute planned progress, actual approved progress, and schedule variance (`AHEAD`, `ON_TRACK`, `DELAYED`) as of any reference date.
+- **Simplify Audit & Reporting:** Provide one-click CSV and PDF audit exports alongside live executive charts for quick stakeholder reviews.
+
+### How Tracky InfraBridge Helps
+- **For Project Administrators & Leadership:** Gain a live executive overview of all infrastructure packages, budget/timeline health, and instant CSV/PDF audit reports without manual spreadsheet consolidation.
+- **For Project Managers:** Break projects into weighted activities and milestones, assign team members, review pending field submissions, and filter delayed activities in the Bridge Variance Matrix.
+- **For Field Engineers & Site Inspectors:** Submit on-site progress updates with photo evidence from a clean interface and track approval status and notifications in real time.
 
 ---
 
