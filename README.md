@@ -11,6 +11,24 @@ A fully dynamic, real-time Infrastructure Project Monitoring System. All project
 
 ---
 
+## 📚 Prerequisites & Required Knowledge
+
+### System & Tooling Requirements
+- **Python 3.12+** (tested on 3.12.7 in production and 3.14 locally) with `pip` and `venv`
+- **PostgreSQL** (local PostgreSQL server on port `5432` or a **Neon Cloud** PostgreSQL database)
+- **Git** for cloning, branching, and pushing changes
+
+### Prerequisite Technical Knowledge
+To understand, maintain, or extend this project, you should be familiar with:
+- **Python Fundamentals:** Virtual environments, modules/packages, classes, and datetime calculations.
+- **Django 5 Core (MVT & ORM):** Models, migrations, `AbstractUser` customization, function-based views, Django Templates, static files (`whitenoise`), and custom `manage.py` commands.
+- **Django REST Framework & JWT:** `ModelViewSet`, `ModelSerializer`, custom permission classes (`IsAdminUserRole`), and `djangorestframework-simplejwt` token obtain/refresh flows.
+- **Database & Environment Config:** Relational schemas (foreign keys, unique constraints), PostgreSQL connection strings, and `.env` / `dj-database-url` configuration.
+- **Frontend & Data Visualization:** HTML/CSS design tokens (`tracky.css`), Chart.js for dashboard charts, and ReportLab/CSV generation for audit exports.
+- **Infrastructure Monitoring Concepts:** Planned vs. Actual progress tracking, linear schedule interpolation, and variance thresholds (`AHEAD`, `ON_TRACK`, `DELAYED`).
+
+---
+
 ## 🚀 Quick Start
 
 ### 1. Clone the Repository
