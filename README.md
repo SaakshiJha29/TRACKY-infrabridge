@@ -184,7 +184,7 @@ Fonts: **Bagel Fat One** (display headings) · **Inter** (all UI text)
 
 - **Dual Authentication:** Session-based authentication for the Django templates frontend (`/login/`, `/signup/`, `/logout/`) and JWT (`djangorestframework-simplejwt`) for REST API clients.
 - **Custom User Model (`accounts.User`):** Extends `AbstractUser` with `role` (`ADMIN`, `MANAGER`, `INSPECTOR`), `phone_number`, `department`, and `designation`.
-- **Unique Constraints:** Both `username` and `email` are enforced as unique. Duplicate usernames are rejected during web signup (`"Username '<name>' is already taken."`), API registration (`400 Bad Request`), and database writes (`IntegrityError`).
+- **Unique Constraints:** Both `username` and `email` are enforced as unique. Duplicate usernames are rejected during web signup (case-insensitively, `"Username '<name>' is already taken."`), API registration (`400 Bad Request`), and database writes (`IntegrityError`).
 
 ---
 
@@ -211,7 +211,19 @@ Fonts: **Bagel Fat One** (display headings) · **Inter** (all UI text)
 
 ---
 
-## 🧪 Verified Test Results
+## 🧪 Running Tests & Verification
+
+Run Django system checks and the automated unit test suite (`accounts` & `monitoring`):
+
+```bash
+cd backend
+python manage.py check
+python manage.py test
+```
+
+*(If running tests offline without PostgreSQL, set `DATABASE_URL=sqlite:///:memory:` and `NEON_DATABASE_URL=sqlite:///:memory:`.)*
+
+**Verified feature coverage:**
 
 **34/34 automated tests pass:**
 - All 8 frontend pages render HTTP 200
