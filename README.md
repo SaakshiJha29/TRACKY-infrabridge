@@ -31,6 +31,16 @@ Copy `.env.example` to `.env` and fill in your PostgreSQL credentials:
 cp .env.example .env
 ```
 
+| Variable | Description | Example / Default |
+|----------|-------------|-------------------|
+| `DATABASE_URL` | Primary PostgreSQL connection string | `postgresql://<DB_USER>:<DB_PASSWORD>@127.0.0.1:5432/neondb` |
+| `NEON_DATABASE_URL` | Optional Neon Cloud PostgreSQL URL (auto-probed) | `postgresql://<DB_USER>:<DB_PASSWORD>@<NEON_HOST>/neondb?sslmode=require` |
+| `LOCAL_DATABASE_URL` | Local PostgreSQL fallback URL | `postgresql://<DB_USER>:<DB_PASSWORD>@127.0.0.1:5432/neondb` |
+| `SECRET_KEY` | Django cryptographic signing key | `your-secret-key-here` |
+| `DEBUG` | Enable debug mode (`True` locally, `False` in production) | `True` |
+| `ALLOWED_HOSTS` | Comma-separated allowed hostnames | `localhost,127.0.0.1` |
+| `CORS_ALLOW_ALL_ORIGINS` | Allow cross-origin API requests | `True` |
+
 ### 4. Run Migrations & Start Server
 ```bash
 python manage.py migrate
@@ -68,11 +78,17 @@ Open: **http://127.0.0.1:8000/**
 - Falls back to local PostgreSQL if unreachable (ISP/firewall blocking port 5432)
 - Force Neon: `FORCE_NEON=True python manage.py runserver`
 
-### Seed Fresh Demo Data
-```bash
-python manage.py seed_demo_data
-```
-Creates: 5 users · 4 projects · 15 activities · 12 progress updates · dependencies · milestones · notifications
+### Management Commands
+- **Ensure default accounts** (automatically run during Render build via `backend/build.sh`):
+  ```bash
+  python manage.py ensure_admin
+  ```
+  Creates `admin`, `pm_rajesh`, and `site_arun` if they do not already exist.
+- **Seed fresh demo data**:
+  ```bash
+  python manage.py seed_demo_data
+  ```
+  Creates: 5 users · 4 projects · 15 activities · 12 progress updates · dependencies · milestones · notifications
 
 ---
 
@@ -164,19 +180,34 @@ Fonts: **Bagel Fat One** (display headings) · **Inter** (all UI text)
 
 ---
 
+## 🔐 Authentication & User Model
+
+- **Dual Authentication:** Session-based authentication for the Django templates frontend (`/login/`, `/signup/`, `/logout/`) and JWT (`djangorestframework-simplejwt`) for REST API clients.
+- **Custom User Model (`accounts.User`):** Extends `AbstractUser` with `role` (`ADMIN`, `MANAGER`, `INSPECTOR`), `phone_number`, `department`, and `designation`.
+- **Unique Constraints:** Both `username` and `email` are enforced as unique. Duplicate usernames are rejected during web signup (`"Username '<name>' is already taken."`), API registration (`400 Bad Request`), and database writes (`IntegrityError`).
+
+---
+
 ## 🔌 REST API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/auth/login/` | JWT token obtain |
+| POST | `/api/auth/login/` | JWT access & refresh token obtain (with user profile payload) |
+| POST | `/api/auth/refresh/` | Refresh JWT access token |
+| GET | `/api/users/me/` | Current authenticated user profile |
+| CRUD | `/api/users/` | User registration (`POST`, public) & management (Admin) |
 | GET | `/api/monitoring/dashboard/` | Aggregated dashboard JSON |
 | GET | `/api/monitoring/bridge-activities/` | All activities with live variance |
 | GET | `/api/reports/projects/` | Project-level metrics JSON |
 | GET | `/api/reports/export/csv/` | Download CSV report |
 | GET | `/api/reports/export/pdf/` | Download PDF report (ReportLab) |
-| CRUD | `/api/projects/` | DRF ViewSet |
-| CRUD | `/api/activities/` | DRF ViewSet |
-| CRUD | `/api/progress-updates/` | DRF ViewSet |
+| CRUD | `/api/projects/` | DRF ViewSet for projects |
+| CRUD | `/api/project-teams/` | DRF ViewSet for project team assignments |
+| CRUD | `/api/activities/` | DRF ViewSet for schedule activities |
+| CRUD | `/api/dependencies/` | DRF ViewSet for activity dependencies |
+| CRUD | `/api/milestones/` | DRF ViewSet for milestones |
+| CRUD | `/api/progress-updates/` | DRF ViewSet for field progress updates |
+| CRUD | `/api/notifications/` | DRF ViewSet for user notifications |
 
 ---
 
