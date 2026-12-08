@@ -5,7 +5,6 @@
 
 **Live Deployment:** https://tracky-infrabridge.onrender.com/login/?next=/  
 **GitHub Repository:** https://github.com/SaakshiJha29/TRACKY-infrabridge.git  
-**Course:** INT253 — Web Development in Python Using Django (EM) | **Group 13**
 
 A fully dynamic, real-time Infrastructure Project Monitoring System. All project, schedule, and field progress data is persisted in PostgreSQL and evaluated through a live linear variance engine.
 
